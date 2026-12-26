@@ -1,0 +1,10 @@
+{
+  "id": "huhobot-ai",
+  "name": "HuHoBot AI",
+  "version": "2.0.0",
+  "apiVersion": 1,
+  "hostVersion": ">=2.0.0 <3.0.0",
+  "permissions": ["config", "server"],
+  "description": "OpenAI 兼容 LLM 对话、只读工具与需管理员确认的写操作",
+  "author": "HuHoBot"
+}

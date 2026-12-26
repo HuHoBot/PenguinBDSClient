@@ -1,15 +1,20 @@
-# MkDocs 构建产物
+# MkDocs / 编辑器
 site/
-
-# IDE
 .idea/
 .vscode/
 .zcode/
 
-# 运行时配置（含 QQ 机器人凭据，勿提交）
+# 运行时配置与敏感数据（含凭据引用、加密状态、密钥，勿提交）
 **/config.json
 **/command-state.json
+**/command-state.enc.json
 **/ai-context.json
+**/contexts.enc.json
+**/secrets.v1.json
+**/data/
+master.key
+*.key
+*.tmp
 
 # 构建输出
 dist/
@@ -19,3 +24,6 @@ RELEASE-NOTE*.md
 # 依赖与测试产物
 node_modules/
 test-qr.svg
+qr-login.svg
+__pycache__/
+*.pyc

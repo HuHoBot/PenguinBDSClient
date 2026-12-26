@@ -1,0 +1,11 @@
+{
+  "name": "huhobot-penguin-llse",
+  "version": "2.0.0",
+  "private": true,
+  "description": "HuHoBotPenguin single-core LLSE plugin with optional official AI/WebUI addons",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/secure-store.test.js tests/config-migration.test.js tests/addon-host.test.js tests/setup.test.js tests/ai.test.js tests/webui.test.js tests/addoncenter.test.js",
+    "build": "python build.py"
+  }
+}

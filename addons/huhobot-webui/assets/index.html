@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>HuHoBot 管理面板</title>
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+<div id="authView" class="auth-wrap">
+  <form id="loginForm" class="card auth-card hidden">
+    <h1>HuHoBot 管理面板</h1>
+    <p class="muted">请输入管理员凭据。密码仅以 scrypt 哈希保存。</p>
+    <label>用户名<input id="loginUser" autocomplete="username" required maxlength="64"></label>
+    <label>密码<input id="loginPass" type="password" autocomplete="current-password" required maxlength="1024"></label>
+    <button type="submit">登录</button>
+    <div id="loginMsg" class="msg" role="alert"></div>
+  </form>
+  <form id="setupForm" class="card auth-card hidden">
+    <h1>设置管理员密码</h1>
+    <p class="muted">首次启用或重置密码需要控制台打印的一次性令牌（30 分钟有效、仅可使用一次）。</p>
+    <label>一次性设置令牌<input id="setupToken" autocomplete="off" required maxlength="512"></label>
+    <label>用户名<input id="setupUser" autocomplete="username" value="admin" required maxlength="64"></label>
+    <label>新密码（至少 8 位）<input id="setupPass" type="password" autocomplete="new-password" required minlength="8" maxlength="1024"></label>
+    <label>确认新密码<input id="setupPass2" type="password" autocomplete="new-password" required minlength="8" maxlength="1024"></label>
+    <button type="submit">设置密码</button>
+    <div id="setupMsg" class="msg" role="alert"></div>
+  </form>
+</div>
+
+<div id="appView" class="layout hidden">
+  <aside class="side">
+    <div class="logo">HuHoBot</div>
+    <nav id="nav">
+      <button data-page="overview" class="nav active">总览</button>
+      <button data-page="config" class="nav">配置</button>
+      <button data-page="qr" class="nav">扫码绑定</button>
+      <button data-page="addons" class="nav">附属插件</button>
+      <button data-page="center" class="nav">插件中心</button>
+      <button data-page="ai" id="navAi" class="nav hidden">AI 调试</button>
+    </nav>
+    <div class="side-foot">
+      <span id="whoami" class="muted"></span>
+      <button id="logoutBtn" class="secondary">退出登录</button>
+    </div>
+  </aside>
+  <main id="main">
+    <div id="globalMsg" class="msg" role="status"></div>
+
+    <section id="page-overview" class="page">
+      <h2>运行总览</h2>
+      <div id="overviewCards" class="cards"></div>
+    </section>
+
+    <section id="page-config" class="page hidden">
+      <h2>配置</h2>
+      <p class="muted">密钥/密码不会回显；留空表示保持不变。保存后会自动热重载对应插件或核心。</p>
+      <div id="configTabs" class="tabs"></div>
+      <form id="configForm" class="card"></form>
+      <div class="actions"><button id="saveCfgBtn" type="button">保存并应用</button></div>
+      <div id="cfgMsg" class="msg" role="status"></div>
+    </section>
+
+    <section id="page-qr" class="page hidden">
+      <h2>QQ 扫码绑定</h2>
+      <p class="muted">二维码含临时绑定凭据，仅在内存中显示。扫码成功后 AppSecret 加密保存并自动重载。</p>
+      <div class="actions"><button id="qrStartBtn" type="button">生成二维码</button><button id="qrCancelBtn" class="secondary" type="button">取消</button></div>
+      <div id="qrState" class="muted"></div>
+      <div id="qrBox" class="card qr-box hidden"><div id="qrSvg" class="qr-svg"></div><div id="qrUrl" class="break muted"></div></div>
+    </section>
+
+    <section id="page-addons" class="page hidden">
+      <h2>附属插件</h2>
+      <p class="muted">附属插件以完整 Node 权限运行，仅安装你信任的代码。</p>
+      <div id="addonList" class="cards"></div>
+    </section>
+
+    <section id="page-center" class="page hidden">
+      <h2>插件中心</h2>
+      <p class="muted">远程安装默认关闭；插件是可信代码。安装前请确认来源与版本。</p>
+      <div class="actions"><input id="centerSearch" placeholder="搜索插件" maxlength="100"><button id="centerSearchBtn" type="button">搜索</button></div>
+      <div id="centerList" class="cards"></div>
+    </section>
+
+    <section id="page-ai" class="page hidden">
+      <h2>AI 调试</h2>
+      <p class="muted">这里只用于测试对话，默认不提供任何工具；即使勾选也只开放只读查询，永远不会从此处执行写操作/控制台命令。</p>
+      <div id="aiInfo" class="card"></div>
+      <div id="chatLog" class="card chat-log"></div>
+      <form id="chatForm" class="actions">
+        <input id="chatInput" placeholder="输入测试消息" maxlength="8000" autocomplete="off">
+        <label class="check"><input id="chatTools" type="checkbox">允许只读工具</label>
+        <button type="submit">发送</button>
+      </form>
+      <div id="chatMsg" class="msg" role="status"></div>
+    </section>
+  </main>
+</div>
+<script src="/assets/app.js"></script>
+</body>
+</html>

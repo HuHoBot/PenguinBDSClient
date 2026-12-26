@@ -1,0 +1,10 @@
+{
+  "id": "huhobot-webui",
+  "name": "HuHoBot WebUI",
+  "version": "2.0.0",
+  "apiVersion": 1,
+  "hostVersion": ">=2.0.0 <3.0.0",
+  "permissions": ["config", "admin"],
+  "description": "可选的本地管理面板：配置/插件管理/扫码绑定，可选 AI 调试页",
+  "author": "HuHoBot"
+}
