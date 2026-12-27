@@ -1,0 +1,61 @@
+name: Build and upload release assets
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to rebuild and upload (for example v2.0.1)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  release-assets:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate version, manifest and tag consistency
+        run: |
+          test -n "$TAG"
+          python build.py all --check-tag "$TAG"
+
+      - name: Run test suite
+        run: npm test
+
+      - name: Upload release assets
+        run: |
+          gh release upload "$TAG" \
+            dist/HuHoBotPenguin-LLSE-*.zip \
+            dist/addons/HuHoBotAI-*.zip \
+            dist/addons/HuHoBotWebUI-*.zip \
+            --clobber
+
+      - name: Use latest CHANGELOG section as release notes
+        run: |
+          python scripts/release_notes.py "$TAG" > "$RUNNER_TEMP/release-notes.md"
+          gh release edit "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md"

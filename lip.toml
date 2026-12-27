@@ -1,0 +1,30 @@
+format = 4
+id = "github.com/HuHoBot/PenguinBDSClient"
+version = "2.0.1"
+
+[info]
+name = "HuHoBotPenguin"
+description = "QQ 开放平台官方机器人 ↔ Minecraft 基岩版 BDS 的 LeviLamina（LLSE Node.js）桥接插件。"
+tags = ["social", "management", "utility"]
+# HuHoBot GitHub 组织头像
+logo = "https://avatars.githubusercontent.com/u/197658304?v=4"
+
+[[variants.""]]
+side = "server"
+platform = "win-x64"
+# 运行时生成/用户可编辑的数据，升级时保留、卸载时不移除
+preserve = [
+  "mods/HuHoBotPenguin-LLSE/config.json",
+  "mods/HuHoBotPenguin-LLSE/data/",
+  "mods/HuHoBotPenguin-LLSE/addons/",
+  "mods/HuHoBotPenguin-LLSE/Markdown/online.md",
+]
+
+[variants."".deps]
+# 显式指定 Node.js 引擎变体；lip 会同时解析其 LeviLamina 等依赖
+"github.com/LiteLDev/LegacyScriptEngine#nodejs" = ">=0.23.0 <1.0.0"
+
+[[variants."".assets]]
+type = "zip"
+urls = ["https://github.com/HuHoBot/PenguinBDSClient/releases/download/v{{version}}/HuHoBotPenguin-LLSE-{{version}}.zip"]
+place = [{ src = "HuHoBotPenguin-LLSE/", dest = "mods/HuHoBotPenguin-LLSE/" }]

@@ -7,6 +7,7 @@ const net = require('net');
 const fs = require('fs');
 const path = require('path');
 const { createTempCore, loadTempCore, cleanupCore, scanRuntimeForSecrets, waitFor } = require('./helpers');
+const CORE_VERSION = require('../manifest.json').version;
 
 const PASSWORD = 'WebUiInitial!Pass1';
 const NEW_PASSWORD = 'WebUiBrandNew!Pass2';
@@ -132,7 +133,7 @@ test('WebUI plugin: setup token, hashed password, hardened sessions/CSRF/host, r
     // 业务状态：核心概览 + 可选 AI 服务存在（AI 未启用） + 配置命名空间
     r = await req(port, 'GET', '/api/status', { headers: { Cookie: tokenPair } });
     assert.equal(r.status, 200);
-    assert.equal(r.json.overview.version, '2.0.0');
+    assert.equal(r.json.overview.version, CORE_VERSION);
     assert.ok(r.json.overview.addons.includes('HuHoBot AI'));
     assert.ok(r.json.ai && r.json.ai.enabled === false);
     assert.ok(r.json.configSchemas.some((s) => s.id === 'huhobot-ai'));

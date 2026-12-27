@@ -10,6 +10,7 @@ v2 起仓库只构建**一个核心插件** `HuHoBotPenguin-LLSE`。原来的两
 
 ```text
 main.js / config.js / manifest.json   ← 唯一核心入口与核心配置 schema
+lip.toml                              ← lip 包清单（format 4，安装到 mods/HuHoBotPenguin-LLSE/）
 lib/                                  ← 核心运行时（含 secure-store / config-service / addon-host / core-host）
 addons/huhobot-ai/                    ← 官方 AI 插件源码
 addons/huhobot-webui/                 ← 官方 WebUI 插件源码（assets/ 为外置前端）
@@ -18,6 +19,9 @@ Markdown/online.md                    ← 可编辑的查在线 Markdown 模板
 tools/secrets-cli.js                  ← 凭据库状态 / 主密钥轮换工具
 tests/                                ← 零依赖 node:test 自动化测试
 build.py                              ← 显式白名单分包脚本
+CHANGELOG.md                          ← Keep a Changelog 格式更新日志
+.github/workflows/release.yml         ← Release 自动校验/测试/构建/上传资产
+scripts/release_notes.py              ← 从 CHANGELOG 提取 Release 说明
 docs/                                 ← 升级、安全、插件开发文档
 ```
 
@@ -27,7 +31,7 @@ docs/                                 ← 升级、安全、插件开发文档
 
 | 包 | 内容 | 安装位置 |
 |---|---|---|
-| `dist/HuHoBotPenguin-LLSE-2.0.0.zip` | 仅核心 | 解压到 `plugins/` → `plugins/HuHoBotPenguin-LLSE/` |
+| `dist/HuHoBotPenguin-LLSE-2.0.1.zip` | 仅核心（v2.0.1） | 解压到 `plugins/` → `plugins/HuHoBotPenguin-LLSE/` |
 | `dist/addons/HuHoBotAI-2.0.0.zip` | AI 插件 `huhobot-ai` | 解压到 `plugins/HuHoBotPenguin-LLSE/addons/` → `plugins/HuHoBotPenguin-LLSE/addons/huhobot-ai/` |
 | `dist/addons/HuHoBotWebUI-2.0.0.zip` | WebUI 插件 `huhobot-webui` | 解压到 `plugins/HuHoBotPenguin-LLSE/addons/` → `plugins/HuHoBotPenguin-LLSE/addons/huhobot-webui/` |
 
@@ -38,11 +42,32 @@ python build.py            # 构建全部
 python build.py core       # 仅核心
 python build.py ai         # 仅 AI 插件
 python build.py webui      # 仅 WebUI 插件
+python build.py all --check-tag v2.0.1   # 发布前校验版本/lip.toml/CHANGELOG/tag 一致性
 ```
+
+## 通过 lip 安装（推荐）
+
+已安装 [lip](https://levimc.org/zh-Hans/lip/)（0.42+）且工作区已有游戏与 LeviLamina 时，一条命令安装核心：
+
+```bash
+lip install github.com/HuHoBot/PenguinBDSClient
+```
+
+- `lip.toml` 使用 format 4，包 ID `github.com/HuHoBot/PenguinBDSClient`，依赖 `github.com/LiteLDev/LegacyScriptEngine#nodejs`（`>=0.23.0 <1.0.0`，会自动解析 Node.js 引擎与其 LeviLamina 依赖）。新服务器请先初始化游戏/LeviLamina（如 `lip install LeviLamina --accept-eula` 或 `lip setup`）。
+- lip 将核心安装到 `mods/HuHoBotPenguin-LLSE/`（现代 LSE 的 `plugins/HuHoBotPenguin-LLSE/` 是指向它的目录联接）。运行时生成的 `config.json`、`data/`、`addons/` 与可编辑的 `Markdown/online.md` 已列入 `preserve`：升级不覆盖、卸载不删除。
+- 更新/卸载：
+
+  ```bash
+  lip update github.com/HuHoBot/PenguinBDSClient
+  lip uninstall github.com/HuHoBot/PenguinBDSClient
+  ```
+
+- 当前 lip 包只分发核心；官方 AI/WebUI 插件仍从 GitHub Release 下载对应 zip，解压到 `addons/`（或启用插件中心后在控制台/WebUI 安装）。
+- 模组图标使用 HuHoBot GitHub 组织头像：`https://avatars.githubusercontent.com/u/197658304?v=4`。发布 tag 后满足 levimc.org 资源目录自动收录条件。
 
 ## 安装核心
 
-1. 在服务器上安装 LSE Node 后端：`lip install github.com/LiteLDev/LegacyScriptEngine`，确认存在 `plugins/legacy-script-engine-nodejs/`。
+1. 在服务器上安装 LSE Node 后端：`lip install github.com/LiteLDev/LegacyScriptEngine#nodejs`（必须指定 `#nodejs` 变体；使用上面的 lip 包安装方式时已自动处理），确认存在 `mods/legacy-script-engine-nodejs/`（或经 `plugins/` 联接访问）。
 2. 解压核心包到 `plugins/`（zip 内已带 `HuHoBotPenguin-LLSE/` 顶层目录，解压后为 `plugins/HuHoBotPenguin-LLSE/`）。
 3. 启动一次服务器：首次运行会自动生成 `config.json` 与用户级主密钥（见下）。未检测到完整机器人凭据（`bot.app-id` / `bot.secret`）时，控制台会输出**首次配置向导**，不再自动发起扫码，等待你选择：
 
@@ -147,12 +172,21 @@ HUHOBOT_MASTER_KEY_FILE=/path/old.key node tools/secrets-cli.js rotate \
 
 ## 开发与测试
 
-环境：Node.js ≥ 18（构建测试使用 Node 24；插件运行遵循 LSE Node 后端），Python 3（仅构建脚本）。
+环境：Node.js ≥ 18（构建测试使用 Node 22/24；插件运行遵循 LSE Node 后端），Python ≥ 3.11（构建脚本使用标准库 `tomllib`）。
 
 ```bash
 npm test            # = node --test tests/*.test.js，零第三方测试依赖
 python build.py
 ```
+
+### 发布新版本（维护者）
+
+1. 同步修改 `manifest.json`、`package.json`、`lip.toml` 的 `version`，并在 `CHANGELOG.md` 顶部新增 `## [x.y.z] - YYYY-MM-DD` 章节（官方 AI/WebUI 插件版本按需独立修改）。
+2. 本地执行 `python build.py all --check-tag vX.Y.Z` 与 `npm test`；`build.py` 会拒绝版本/ID/资源 URL/日志/tag 不一致。
+3. 提交并推送，然后以该提交创建 tag `vX.Y.Z` 并在 GitHub 发布 Release（或先推送 tag 再在 Releases 选择该 tag 创建并 Publish）。发布后 `.github/workflows/release.yml` 会自动在 Ubuntu + Node 22 上校验、测试、构建并上传三份 zip，同时用 `CHANGELOG.md` 对应章节更新 Release 说明；也可在 Actions 中 `workflow_dispatch` 输入已存在的 tag 手动重跑。
+4. lip 只认带正确 `lip.toml` 且 `version` 与 tag 一致的 `vX.Y.Z`；上传的核心资产名必须是 `HuHoBotPenguin-LLSE-X.Y.Z.zip`。仅打标签/推送代码不会自动创建 GitHub Release，需手动 Publish 或由维护者触发。
+
+> 当前发布说明：`v2.0.0` 的 tag/Release 已发布但该提交不含 `lip.toml`，lip 会忽略它；请使用补发的 `v2.0.1`（核心功能同 2.0.0，官方 AI/WebUI 仍为 2.0.0）。`v2.0.1` 的 tag 必须打在包含 `lip.toml` 的提交上。
 
 测试覆盖：加解密/AAD/篡改/轮换/密码哈希；配置 schema、脱敏、原型污染、迁移幂等与失败保留；旧版明文凭据/密码/上下文/状态迁移后全盘扫描无明文；首次启动配置向导菜单、手动向导逐步/一行录入、校验失败保持步骤、Secret 不回显、加密保存并自动重载连接、扫码入口与关闭提示；核心无 QQ 凭据仍加载插件、旧 demo 插件兼容、卸载自动撤销服务/监听；mock LLM 验证 AI 成员/管理员权限、二次确认、防重放、WebUI 调试无写工具、上下文加密；真实临时 HTTP 服务验证 WebUI 首次设置、Cookie/CSRF/Host/安全头/限流/改密/热重载；恶意 ZIP 路径穿越/符号链接/重复项/坏 CRC/压缩炸弹/原子回滚与传输降级拒绝。
 

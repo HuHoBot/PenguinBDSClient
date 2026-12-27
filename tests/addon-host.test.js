@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { Adapter } = require('../lib/adapter');
 const { REPO, createTempCore, loadTempCore, cleanupCore, scanRuntimeForSecrets } = require('./helpers');
+const CORE_VERSION = require('../manifest.json').version;
 
 test('Adapter unmatched handlers: priority order, claim short-circuit, exception isolation, unregister', () => {
     const a = new Adapter();
@@ -66,7 +67,7 @@ test('Core host v2: official addons load independently, legacy addon still works
     assert.equal(rt.addonMgr.getService('huhobot-ai', 'ai').isEnabled(), false, 'AI 默认关闭');
     assert.ok(rt.addonMgr.getService('huhobot-webui', 'webui'));
     assert.ok(rt.host.admin, '核心宿主 admin 服务存在');
-    assert.equal(loaded.mod.__test.handleConsoleCommand(['info']).includes('v2.0.0'), true);
+    assert.equal(loaded.mod.__test.handleConsoleCommand(['info']).includes('v' + CORE_VERSION), true);
     assert.ok(loaded.mod.__test.handleConsoleCommand(['addons']).includes('HuHoBot AI'));
     // WebUI 插件注册的控制台子命令；禁用状态下也能生成一次性令牌
     const resetOut = loaded.mod.__test.handleConsoleCommand(['webui', 'reset-password']);

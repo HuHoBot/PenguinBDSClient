@@ -7,6 +7,7 @@ HuHoBotPenguin v2 构建脚本：单核心插件 + 可选官方附属插件，�
     python build.py core           仅核心插件
     python build.py ai             仅 AI 插件
     python build.py webui          仅 WebUI 插件
+    python build.py all --check-tag v2.0.1   发布前校验版本/tag 一致性
 
 输出：
     dist/HuHoBotPenguin-LLSE-<version>.zip
@@ -21,18 +22,74 @@ HuHoBotPenguin v2 构建脚本：单核心插件 + 可选官方附属插件，�
 
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
+import tomllib
 import zipfile
 
 REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
 DIST_DIR = os.path.join(REPO_ROOT, "dist")
+EXPECTED_LIP_ID = "github.com/HuHoBot/PenguinBDSClient"
 
 
 def read_json(rel):
     with open(os.path.join(REPO_ROOT, rel), "r", encoding="utf-8") as f:
         return json.load(f)
+
+
+def validate_release_versions(check_tag=None):
+    """校验核心各版本来源、lip.toml 与 CHANGELOG；发布时可额外校验 Git tag。"""
+    errors = []
+    manifest = read_json("manifest.json")
+    version = str(manifest.get("version", ""))
+    package = read_json("package.json")
+    if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?", version):
+        errors.append("manifest.json version 不是合法 SemVer: " + repr(version))
+    if str(package.get("version", "")) != version:
+        errors.append("package.json version ({0}) != manifest.json version ({1})".format(package.get("version"), version))
+    try:
+        with open(os.path.join(REPO_ROOT, "lip.toml"), "rb") as f:
+            lip = tomllib.load(f)
+        if lip.get("format") != 4:
+            errors.append("lip.toml format 必须为 4")
+        if lip.get("id") != EXPECTED_LIP_ID:
+            errors.append("lip.toml id ({0}) != {1}".format(lip.get("id"), EXPECTED_LIP_ID))
+        if str(lip.get("version", "")) != version:
+            errors.append("lip.toml version ({0}) != manifest.json version ({1})".format(lip.get("version"), version))
+        logo = str(lip.get("info", {}).get("logo", ""))
+        if not logo.startswith("https://"):
+            errors.append("lip.toml info.logo 必须是 https:// 图片地址")
+        entries = lip.get("variants", {}).get("", [])
+        urls = []
+        for entry in entries if isinstance(entries, list) else []:
+            for asset in entry.get("assets", []):
+                urls.extend(asset.get("urls", []))
+        expected_asset = "HuHoBotPenguin-LLSE-{{version}}.zip"
+        if not any(expected_asset in u and "releases/download/v{{version}}/" in u for u in urls):
+            errors.append("lip.toml 核心资源 URL 应指向 releases/download/v{{version}}/" + expected_asset)
+    except FileNotFoundError:
+        errors.append("缺少 lip.toml")
+    except tomllib.TOMLDecodeError as e:
+        errors.append("lip.toml 解析失败: " + str(e))
+    try:
+        with open(os.path.join(REPO_ROOT, "CHANGELOG.md"), "r", encoding="utf-8") as f:
+            changelog = f.read()
+        m = re.search(r"^## \[([^\]]+)\] - \d{4}-\d{2}-\d{2}\s*$", changelog, re.M)
+        if not m or m.group(1) != version:
+            errors.append("CHANGELOG.md 最新版本条目 ({0}) 与核心版本 ({1}) 不一致".format(m.group(1) if m else "缺失", version))
+    except FileNotFoundError:
+        errors.append("缺少 CHANGELOG.md")
+    if check_tag is not None and check_tag != "v" + version:
+        errors.append("Git tag ({0}) 必须等于 v{1}".format(check_tag, version))
+    if errors:
+        for e in errors:
+            print("版本校验失败: " + e, file=sys.stderr)
+        raise SystemExit(1)
+    print("版本一致性校验通过: core=v{0}, lip=github.com/HuHoBot/PenguinBDSClient, tag={1}".format(
+        version, check_tag if check_tag is not None else "(未指定)"))
+    return version
 
 
 def write_zip(zip_path, src_dir):
@@ -100,10 +157,28 @@ def build_addon(kind):
 
 def main():
     os.makedirs(DIST_DIR, exist_ok=True)
-    target = sys.argv[1].lower() if len(sys.argv) > 1 else "all"
+    args = sys.argv[1:]
+    target = "all"
+    check_tag = None
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "--check-tag":
+            if i + 1 >= len(args):
+                print("--check-tag 需要 tag 值，例如 --check-tag v2.0.1", file=sys.stderr)
+                sys.exit(1)
+            check_tag = args[i + 1]
+            i += 2
+            continue
+        if target != "all" or a.lower() not in ("all", "core", "ai", "webui"):
+            print("未知参数: {0}（目标可选: all, core, ai, webui；发布校验用 --check-tag <tag>）".format(a))
+            sys.exit(1)
+        target = a.lower()
+        i += 1
     if target not in ("all", "core", "ai", "webui"):
         print("未知目标: {0}（可选: all, core, ai, webui）".format(target))
         sys.exit(1)
+    validate_release_versions(check_tag)
     print("Building HuHoBotPenguin v2 (core + official addons)...")
     if target in ("all", "core"):
         core_manifest = read_json("manifest.json")

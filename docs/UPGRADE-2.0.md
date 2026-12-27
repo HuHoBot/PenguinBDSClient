@@ -15,7 +15,7 @@ v2.0 是一次架构与存储格式升级：核心只剩 `HuHoBotPenguin-LLSE`�
 ## 2. 升级步骤
 
 1. 从旧插件目录取出运行时数据（如存在）：`config.json`、`command-state.json`、`ai-context.json`，以及旧 `addons/` 中第三方插件目录。旧版代码（`main.js`、`lib/`、`llama/`、`standard/` 等）不要拷贝。
-2. 删除/移走旧的插件目录后，把 `HuHoBotPenguin-LLSE-2.0.0.zip` 解压到服务器的 `plugins/` 目录。核心 zip 已自带与 `manifest.json` 中插件名一致的顶层目录 `HuHoBotPenguin-LLSE/`，会直接得到 `plugins/HuHoBotPenguin-LLSE/`，无需手动改名。
+2. 删除/移走旧的插件目录后，把当前 v2 核心包 `HuHoBotPenguin-LLSE-2.0.1.zip`（或新版本）解压到服务器的 `plugins/` 目录。核心 zip 已自带与 `manifest.json` 中插件名一致的顶层目录 `HuHoBotPenguin-LLSE/`，会直接得到 `plugins/HuHoBotPenguin-LLSE/`，无需手动改名。v2.0.1 起也可通过 `lip install github.com/HuHoBot/PenguinBDSClient` 安装/更新。
 3. 将第 1 步的旧运行时数据放到该目录根部（`config.json` 同级）。
 4. 按需安装官方插件：两个附属插件包仍保持各自的顶层目录 `huhobot-ai/`、`huhobot-webui/`，直接解压到 `plugins/HuHoBotPenguin-LLSE/addons/` 即可得到 `plugins/HuHoBotPenguin-LLSE/addons/huhobot-ai/`、`plugins/HuHoBotPenguin-LLSE/addons/huhobot-webui/`。只想用核心就不解压任何插件。
 5. 如需保留第三方插件，把旧目录复制回新插件的 `addons/`。旧 `addon.json`（无 `apiVersion`）和旧入口 `module.exports = function(addon)` 保持兼容；`examples/demo-addon` 不再随发行包自动安装。
@@ -49,7 +49,7 @@ v2.0 是一次架构与存储格式升级：核心只剩 `HuHoBotPenguin-LLSE`�
 
 ## 5. 升级后检查清单
 
-- 控制台 `huhobot info`：v2.0.0、QQ 已连接；`huhobot addons`：仅显示实际安装的官方/第三方插件。
+- 控制台 `huhobot info`：v2.0.1（或更新版本）、QQ 已连接；`huhobot addons`：仅显示实际安装的官方/第三方插件。
 - 配置目录不应再有明文：`config.json` 的 `bot` 中无 `secret`、`audit` 中无 `api-key`、根目录无 `ai-context.json`/`command-state.json`；`data/secrets.v1.json` 值均为 `v1.` 密文长串。
 - 如曾把主密钥自动生成在用户目录：将 `%LOCALAPPDATA%\HuHoBotPenguin\master.key` 或 `~/.config/huhobot/master.key` 备份到安全位置。
 - 验证群指令/转发/绑定状态；仅 AI 管理员测试写命令需二次确认；WebUI 登录、保存配置、改密可控。
